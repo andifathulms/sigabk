@@ -12,16 +12,16 @@ class Command(BaseCommand):
         self.stdout.write('Seeding database...')
 
         kedeputian, _ = Kedeputian.objects.get_or_create(
-            short_name='Deputi THD',
+            short_name='Kedeputian THD',
             defaults={
                 'nama': 'Deputi Transformasi Hijau dan Digital',
             }
         )
 
         direktorat_data = [
-            {'kode': 'DKA', 'nama': 'Direktorat Pengembangan Ekosistem Digital', 'urutan': 1},
+            {'kode': 'PED', 'nama': 'Direktorat Pengembangan Ekosistem Digital', 'urutan': 1},
             {'kode': 'DKB', 'nama': 'Direktorat Data dan Kecerdasan Buatan', 'urutan': 2},
-            {'kode': 'DKC', 'nama': 'Direktorat Transformasi Hijau', 'urutan': 3},
+            {'kode': 'TH', 'nama': 'Direktorat Transformasi Hijau', 'urutan': 3},
         ]
 
         for d in direktorat_data:
@@ -31,7 +31,7 @@ class Command(BaseCommand):
                 defaults={'nama': d['nama'], 'urutan': d['urutan']}
             )
 
-        dkb = Direktorat.objects.get(kode='DKB', kedeputian=kedeputian)
+        dkb = Direktorat.objects.get(nama__icontains='Data dan Kecerdasan', kedeputian=kedeputian)
         tim_a, _ = Tim.objects.get_or_create(
             kode='DKB.A',
             direktorat=dkb,

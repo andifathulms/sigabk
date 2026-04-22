@@ -129,7 +129,7 @@ class DirektoratListSerializer(serializers.ModelSerializer):
 
 
 class KedeputianSerializer(serializers.ModelSerializer):
-    direktorats = DirektoratListSerializer(many=True, read_only=True)
+    direktorats = DirektoratSerializer(many=True, read_only=True)
     total_fte = serializers.SerializerMethodField()
     headcount = serializers.SerializerMethodField()
     total_sop = serializers.SerializerMethodField()
