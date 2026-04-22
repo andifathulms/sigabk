@@ -7,7 +7,7 @@ const TIER_COLORS = {
 };
 
 export function FactorSelect({ field, value, onChange, options }) {
-  const current = options.find(o => String(o.value) === String(value));
+  const current = options.find(o => parseFloat(o.value) === parseFloat(value));
   const tierColor = TIER_COLORS[current?.tier] || 'var(--text-secondary)';
 
   return (

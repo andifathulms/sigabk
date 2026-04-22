@@ -26,7 +26,7 @@ function SaveStatus({ status }) {
 
 function FactorLabel({ field, value }) {
   const options = FACTOR_OPTIONS[field];
-  const match = options.find(o => String(o.value) === String(value));
+  const match = options.find(o => parseFloat(o.value) === parseFloat(value));
   const color = TIER_COLORS[match?.tier] || 'var(--text-secondary)';
   return (
     <span style={{ color, fontWeight: 600, fontSize: 12 }}>
