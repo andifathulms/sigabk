@@ -57,7 +57,7 @@ class Aktivitas(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     sop = models.ForeignKey(SOP, on_delete=models.CASCADE, related_name='aktivitas_set')
     urutan = models.IntegerField(default=0)
-    kegiatan = models.CharField(max_length=500)
+    kegiatan = models.CharField(max_length=500, blank=True, default='')
     output = models.CharField(max_length=500, blank=True, default='')
 
     t_sop = models.DecimalField(
