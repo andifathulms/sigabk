@@ -75,6 +75,7 @@ export default function SopEditor() {
       await patchAktivitas(aktivitasId, data);
       setSaveStatus('saved');
       setTimeout(() => setSaveStatus('idle'), 2000);
+      window.dispatchEvent(new CustomEvent('sigabk:fte-updated'));
     } catch {
       setSaveStatus('error');
     }
@@ -123,7 +124,7 @@ export default function SopEditor() {
 
   return (
     <Layout>
-      <div style={{ padding: '24px 28px' }}>
+      <div style={{ padding: '24px 28px', maxWidth: 1400 }}>
         <Breadcrumb items={[
           { label: kedeputian?.short_name || 'Kedeputian', href: '/' },
           { label: direktorat?.kode, href: `/direktorat/${direktorat?.id}` },
@@ -198,18 +199,49 @@ function ViewToggleBtn({ active, onClick, label }) {
   );
 }
 
+const STICKY_COL = {
+  1: { left: 0, width: 36 },
+  2: { left: 36, width: 200 },
+  3: { left: 236, width: 140 },
+};
+
+function stickyTh(col) {
+  return {
+    padding: '8px 10px', textAlign: 'left',
+    fontSize: 10, fontWeight: 700, color: 'var(--text-muted)',
+    textTransform: 'uppercase', letterSpacing: '0.06em', whiteSpace: 'nowrap',
+    position: 'sticky', left: STICKY_COL[col].left, zIndex: 4,
+    background: 'var(--bg-card)',
+    borderRight: col === 3 ? '1px solid var(--border-default)' : undefined,
+  };
+}
+
+function stickyTd(col, extra = {}) {
+  return {
+    padding: '6px 10px',
+    position: 'sticky', left: STICKY_COL[col].left, zIndex: 2,
+    background: 'var(--bg-app)',
+    borderRight: col === 3 ? '1px solid var(--border-default)' : undefined,
+    ...extra,
+  };
+}
+
 /* ─── Editor Table ─────────────────────────────────────────── */
 function EditorTable({ aktivitas, handleChange, handleDelete, totalTe, totalFte }) {
   return (
     <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid var(--border-default)' }}>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, minWidth: 1100 }}>
-        <thead>
+        <thead style={{ position: 'sticky', top: 0, zIndex: 3 }}>
           <tr style={{ background: 'var(--bg-card)', borderBottom: '1px solid var(--border-default)' }}>
-            {['No', 'Kegiatan', 'Output', 'T_SOP (mnt)', 'V', 'Cf', 'Af', 'Bf', 'Pf', 'Ef', 'Te (mnt)', 'FTE', ''].map(h => (
+            <th style={stickyTh(1)}>No</th>
+            <th style={stickyTh(2)}>Kegiatan</th>
+            <th style={stickyTh(3)}>Output</th>
+            {['T_SOP (mnt)', 'V', 'Cf', 'Af', 'Bf', 'Pf', 'Ef', 'Te (mnt)', 'FTE', ''].map(h => (
               <th key={h} style={{
                 padding: '8px 10px', textAlign: 'left',
                 fontSize: 10, fontWeight: 700, color: 'var(--text-muted)',
                 textTransform: 'uppercase', letterSpacing: '0.06em', whiteSpace: 'nowrap',
+                background: 'var(--bg-card)',
               }}>{h}</th>
             ))}
           </tr>
@@ -226,52 +258,58 @@ function EditorTable({ aktivitas, handleChange, handleDelete, totalTe, totalFte 
             const excluded = isExcluded(a);
             const te = calcTe(a);
             const fte = te / 79200;
+            const rowBg = excluded ? 'rgba(238, 47, 36, 0.06)' : 'var(--bg-app)';
             return (
               <tr
                 key={a.id}
                 style={{
                   borderBottom: '1px solid var(--border-default)',
-                  background: excluded ? 'rgba(238, 47, 36, 0.06)' : 'transparent',
                   opacity: excluded ? 0.7 : 1,
                 }}
               >
-                <td style={{ padding: '6px 10px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{idx + 1}</td>
-                <td style={{ padding: '4px 6px', minWidth: 200 }}>
+                <td style={stickyTd(1, { color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', background: rowBg })}>
+                  {idx + 1}
+                </td>
+                <td style={stickyTd(2, { padding: '4px 6px', minWidth: 200, background: rowBg })}>
                   <input value={a.kegiatan} onChange={e => handleChange(a.id, 'kegiatan', e.target.value)}
+                    tabIndex={idx * 10 + 1}
                     style={{ width: '100%', minWidth: 180 }} placeholder="Nama aktivitas" />
                 </td>
-                <td style={{ padding: '4px 6px', minWidth: 140 }}>
+                <td style={stickyTd(3, { padding: '4px 6px', minWidth: 140, background: rowBg })}>
                   <input value={a.output} onChange={e => handleChange(a.id, 'output', e.target.value)}
+                    tabIndex={idx * 10 + 2}
                     style={{ width: '100%', minWidth: 120 }} placeholder="Output" />
                 </td>
                 <td style={{ padding: '4px 6px' }}>
                   <input type="number" value={a.t_sop} onChange={e => handleChange(a.id, 't_sop', e.target.value)}
+                    tabIndex={idx * 10 + 3}
                     style={{ width: 80 }} min="0" />
                 </td>
                 <td style={{ padding: '4px 6px' }}>
                   <input type="number" value={a.v} onChange={e => handleChange(a.id, 'v', e.target.value)}
+                    tabIndex={idx * 10 + 4}
                     style={{ width: 80 }} min="0" />
                 </td>
                 <td style={{ padding: '4px 6px' }}>
-                  <FactorSelect field="cf" value={a.cf} onChange={(f, v) => handleChange(a.id, f, v)} options={FACTOR_OPTIONS.cf} />
+                  <FactorSelect field="cf" value={a.cf} onChange={(f, v) => handleChange(a.id, f, v)} options={FACTOR_OPTIONS.cf} compact />
                 </td>
                 <td style={{ padding: '4px 6px' }}>
-                  <FactorSelect field="af" value={a.af} onChange={(f, v) => handleChange(a.id, f, v)} options={FACTOR_OPTIONS.af} />
+                  <FactorSelect field="af" value={a.af} onChange={(f, v) => handleChange(a.id, f, v)} options={FACTOR_OPTIONS.af} compact />
                 </td>
                 <td style={{ padding: '4px 6px' }}>
-                  <FactorSelect field="bf" value={a.bf} onChange={(f, v) => handleChange(a.id, f, v)} options={FACTOR_OPTIONS.bf} />
+                  <FactorSelect field="bf" value={a.bf} onChange={(f, v) => handleChange(a.id, f, v)} options={FACTOR_OPTIONS.bf} compact />
                 </td>
                 <td style={{ padding: '4px 6px' }}>
-                  <FactorSelect field="pf" value={a.pf} onChange={(f, v) => handleChange(a.id, f, v)} options={FACTOR_OPTIONS.pf} />
+                  <FactorSelect field="pf" value={a.pf} onChange={(f, v) => handleChange(a.id, f, v)} options={FACTOR_OPTIONS.pf} compact />
                 </td>
                 <td style={{ padding: '4px 6px' }}>
-                  <FactorSelect field="ef" value={String(a.ef)} onChange={(f, v) => handleChange(a.id, f, v)} options={FACTOR_OPTIONS.ef} />
+                  <FactorSelect field="ef" value={String(a.ef)} onChange={(f, v) => handleChange(a.id, f, v)} options={FACTOR_OPTIONS.ef} compact />
                 </td>
                 <td style={{ padding: '6px 10px', fontFamily: 'var(--font-mono)', fontSize: 11, color: excluded ? 'var(--text-muted)' : 'var(--text-secondary)' }}>
                   {excluded ? '—' : te.toFixed(1)}
                 </td>
                 <td style={{ padding: '6px 10px', fontFamily: 'var(--font-mono)', fontSize: 11, color: excluded ? 'var(--text-muted)' : 'var(--terakota)', fontWeight: 600 }}>
-                  {excluded ? '—' : fte.toFixed(5)}
+                  {excluded ? '—' : fte.toFixed(4)}
                 </td>
                 <td style={{ padding: '4px 6px' }}>
                   <button className="btn-danger" onClick={() => handleDelete(a.id)}>✕</button>
@@ -290,7 +328,7 @@ function EditorTable({ aktivitas, handleChange, handleDelete, totalTe, totalFte 
                 {totalTe.toFixed(1)}
               </td>
               <td style={{ padding: '8px 10px' }}>
-                <span className="fte-value">{totalFte.toFixed(5)}</span>
+                <span className="fte-value">{totalFte.toFixed(4)}</span>
               </td>
               <td />
             </tr>
@@ -365,7 +403,7 @@ function ReadTable({ aktivitas, totalTe, totalFte }) {
                   {excluded ? '—' : te.toFixed(1)}
                 </td>
                 <td style={{ ...tdStyle, fontFamily: 'var(--font-mono)', textAlign: 'right', fontWeight: 700, color: excluded ? 'var(--text-muted)' : 'var(--terakota)', width: 90 }}>
-                  {excluded ? '—' : fte.toFixed(5)}
+                  {excluded ? '—' : fte.toFixed(4)}
                 </td>
               </tr>
             );
@@ -381,7 +419,7 @@ function ReadTable({ aktivitas, totalTe, totalFte }) {
                 {totalTe.toFixed(1)}
               </td>
               <td style={{ padding: '10px 14px', borderTop: '2px solid var(--border-default)', textAlign: 'right' }}>
-                <span className="fte-value">{totalFte.toFixed(5)}</span>
+                <span className="fte-value">{totalFte.toFixed(4)}</span>
               </td>
             </tr>
           </tfoot>
@@ -393,6 +431,16 @@ function ReadTable({ aktivitas, totalTe, totalFte }) {
 
 /* ─── Factor Reference ─────────────────────────────────────── */
 function FactorReference() {
+  const [open, setOpen] = useState(
+    () => localStorage.getItem('sigabk_factorRef_open') !== 'false'
+  );
+
+  const toggle = () => {
+    const next = !open;
+    setOpen(next);
+    localStorage.setItem('sigabk_factorRef_open', String(next));
+  };
+
   const factors = [
     { name: 'Cf — Clustering Factor', options: FACTOR_OPTIONS.cf },
     { name: 'Af — Automation Factor', options: FACTOR_OPTIONS.af },
@@ -403,10 +451,24 @@ function FactorReference() {
 
   return (
     <div style={{ marginTop: 32 }}>
-      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 12 }}>
-        Referensi Faktor
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 10 }}>
+      <button
+        onClick={toggle}
+        style={{
+          background: 'transparent', border: 'none', padding: 0,
+          display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer',
+          marginBottom: open ? 12 : 0,
+        }}
+      >
+        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+          Referensi Faktor
+        </span>
+        <span style={{
+          fontSize: 10, color: 'var(--text-muted)',
+          transform: open ? 'rotate(90deg)' : 'rotate(0deg)',
+          display: 'inline-block', transition: 'transform 0.15s',
+        }}>›</span>
+      </button>
+      {open && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 10 }}>
         {factors.map(f => (
           <div key={f.name} style={{
             background: 'var(--bg-card)',
@@ -435,7 +497,7 @@ function FactorReference() {
             </div>
           </div>
         ))}
-      </div>
+      </div>}
     </div>
   );
 }
