@@ -9,11 +9,20 @@ export function Sidebar({ open, onToggle }) {
   const [kedeputian, setKedeputian] = useState(null);
   const [expanded, setExpanded] = useState({});
 
-  useEffect(() => {
+  const fetchKedeputian = () => {
     getKedeputianList()
       .then(res => setKedeputian(res.data[0] || null))
       .catch(() => {});
+  };
+
+  useEffect(() => {
+    fetchKedeputian();
   }, [location.pathname]);
+
+  useEffect(() => {
+    window.addEventListener('sigabk:fte-updated', fetchKedeputian);
+    return () => window.removeEventListener('sigabk:fte-updated', fetchKedeputian);
+  }, []);
 
   const toggleDir = (id) =>
     setExpanded(prev => ({ ...prev, [id]: !prev[id] }));
